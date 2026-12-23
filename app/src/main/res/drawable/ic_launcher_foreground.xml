@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Parachute canopy arc -->
+    <path
+        android:fillColor="#3B82F6"
+        android:pathData="M26,48 C26,30 39,22 54,22 C69,22 82,30 82,48 C74,44 68,44 62,48 C58,44 50,44 46,48 C40,44 34,44 26,48 Z" />
+    <!-- Canopy highlight stripe -->
+    <path
+        android:fillColor="#60A5FA"
+        android:pathData="M42,24 C46,22.5 50,22 54,22 C58,22 62,22.5 66,24 C63,31 61,39 62,48 C58,44 50,44 46,48 C47,39 45,31 42,24 Z" />
+    <!-- Suspension lines -->
+    <path
+        android:strokeColor="#93C5FD"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:pathData="M29,47 L51,69 M46,47 L53,69 M62,47 L55,69 M79,47 L57,69" />
+    <!-- Precision cursor / pod -->
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M54,66 L64,84 L54,79 L44,84 Z" />
+</vector>
