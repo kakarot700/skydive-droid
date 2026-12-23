@@ -67,8 +67,11 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(
                 colorScheme = darkColorScheme(
                     primary = Color(0xFF3B82F6),
+                    onPrimary = Color.White,
                     background = Color(0xFF0B1120),
-                    surface = Color(0xFF1E293B)
+                    onBackground = Color.White,
+                    surface = Color(0xFF1E293B),
+                    onSurface = Color.White
                 )
             ) {
                 SkydiveHomeScreen()
@@ -144,6 +147,7 @@ fun SkydiveHomeScreen() {
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        Spacer(Modifier.height(64.dp))
         Text("SkydiveDroid v6", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color.White)
         Text(statusMsg, fontSize = 13.sp, color = Color(0xFF60A5FA))
 
@@ -168,7 +172,7 @@ fun SkydiveHomeScreen() {
                                 statusMsg = "Resuming from step ${cp.stepIndex}..."
                             } else statusMsg = "Enable Accessibility first"
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A34A)),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A34A), contentColor = Color.White),
                         modifier = Modifier.weight(1f)
                     ) { Text("Resume Task", fontSize = 12.sp) }
 
@@ -221,7 +225,7 @@ fun SkydiveHomeScreen() {
             Button(
                 onClick = { doFetchModels() },
                 enabled = !isFetching,
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1D4ED8)),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1D4ED8), contentColor = Color.White),
                 modifier = Modifier.weight(1f)
             ) { Text(if (isFetching) "Fetching..." else "Auto-Fetch Models") }
 
@@ -294,7 +298,8 @@ fun SkydiveHomeScreen() {
                             active && mode == AgentMode.GUIDE -> Color(0xFF0284C7)
                             active -> Color(0xFF0F766E)
                             else -> Color(0xFF1E293B)
-                        }
+                        },
+                        contentColor = Color.White
                     ),
                     modifier = Modifier.weight(1f)
                 ) { Text(modeLabels[mode] ?: "", fontSize = 11.sp) }
@@ -308,7 +313,8 @@ fun SkydiveHomeScreen() {
                 Button(
                     onClick = { cfg = cfg.copy(maxSteps = steps) },
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (active) Color(0xFF1D4ED8) else Color(0xFF1E293B)
+                        containerColor = if (active) Color(0xFF1D4ED8) else Color(0xFF1E293B),
+                        contentColor = Color.White
                     ),
                     modifier = Modifier.weight(1f)
                 ) { Text("$steps steps", fontSize = 12.sp) }
@@ -322,7 +328,8 @@ fun SkydiveHomeScreen() {
                 Button(
                     onClick = { cfg = cfg.copy(cursorSpeed = speed) },
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (active) Color(0xFF1D4ED8) else Color(0xFF1E293B)
+                        containerColor = if (active) Color(0xFF1D4ED8) else Color(0xFF1E293B),
+                        contentColor = Color.White
                     ),
                     modifier = Modifier.weight(1f)
                 ) { Text(speed.name.lowercase().replaceFirstChar { it.uppercase() }, fontSize = 12.sp) }
@@ -342,7 +349,8 @@ fun SkydiveHomeScreen() {
                 Button(
                     onClick = { cfg = cfg.copy(visionMode = mode) },
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (active) Color(0xFF0F766E) else Color(0xFF1E293B)
+                        containerColor = if (active) Color(0xFF0F766E) else Color(0xFF1E293B),
+                        contentColor = Color.White
                     ),
                     modifier = Modifier.weight(1f)
                 ) { Text(labels[mode] ?: "", fontSize = 11.sp) }
@@ -434,7 +442,7 @@ fun SkydiveHomeScreen() {
                     if (svc == null) statusMsg = "Enable SkydiveDroid in Accessibility Settings first"
                     else { svc.showOverlay(); statusMsg = "Skydive v6 Pill Active! Touch anywhere to pause & yield" }
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F766E)),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F766E), contentColor = Color.White),
                 modifier = Modifier.weight(1f)
             ) { Text("Launch Skydive Pill") }
 

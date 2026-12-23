@@ -215,25 +215,42 @@ class UniversalModelClient {
             if (cleanUrl.contains("deepseek", ignoreCase = true)) {
                 payload.put("thinking", JSONObject().put("type", "disabled"))
             }
-            val req = Request.Builder()
-                .url("$cleanUrl/chat/completions")
-                .apply { if (config.apiKey.isNotBlank()) addHeader("Authorization", "Bearer ${config.apiKey.trim()}") }
-                .addHeader("Content-Type", "application/json")
-                .post(payload.toString().toRequestBody("application/json".toMediaType()))
-                .build()
-            http.newCall(req).execute().use { resp ->
-                if (!resp.isSuccessful) return@withContext Tier2Decision(false, "Verify manually")
-                val raw = resp.body?.string().orEmpty()
-                val content = JSONObject(raw).getJSONArray("choices").getJSONObject(0)
-                    .getJSONObject("message").optString("content", "")
-                val start = content.indexOf('{')
-                val end = content.lastIndexOf('}')
-                if (start >= 0 && end > start) {
-                    val j = JSONObject(content.substring(start, end + 1))
-                    return@withContext Tier2Decision(j.optBoolean("allow", false), j.optString("reason", "Confirm"))
+
+            for (attempt in 1..2) {
+                val req = Request.Builder()
+                    .url("$cleanUrl/chat/completions")
+                    .apply { if (config.apiKey.isNotBlank()) addHeader("Authorization", "Bearer ${config.apiKey.trim()}") }
+                    .addHeader("Content-Type", "application/json")
+                    .addHeader("Accept", "application/json")
+                    .post(payload.toString().toRequestBody("application/json".toMediaType()))
+                    .build()
+                http.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) {
+                        val errBody = resp.body?.string().orEmpty()
+                        if (resp.code == 400 && payload.has("thinking") && attempt == 1) {
+                            payload.remove("thinking")
+                            return@use
+                        }
+                        if (errBody.contains("thinking", ignoreCase = true) && payload.has("thinking") && attempt == 1) {
+                            payload.remove("thinking")
+                            return@use
+                        }
+                        return@withContext Tier2Decision(false, "Verify manually")
+                    }
+                    val raw = resp.body?.string().orEmpty()
+                    val msgObj = JSONObject(raw).getJSONArray("choices").getJSONObject(0)
+                        .getJSONObject("message")
+                    val content = if (msgObj.isNull("content")) "" else msgObj.optString("content", "")
+                    val start = content.indexOf('{')
+                    val end = content.lastIndexOf('}')
+                    if (start >= 0 && end > start) {
+                        val j = JSONObject(content.substring(start, end + 1))
+                        return@withContext Tier2Decision(j.optBoolean("allow", false), j.optString("reason", "Confirm"))
+                    }
+                    return@withContext Tier2Decision(false, "Confirm action")
                 }
-                Tier2Decision(false, "Confirm action")
             }
+            Tier2Decision(false, "Confirm action")
         }.getOrDefault(Tier2Decision(false, "Confirm action"))
     }
 
@@ -299,24 +316,30 @@ class UniversalModelClient {
             payload.put("thinking", JSONObject().put("type", "disabled"))
         }
 
+        var retriedNonStream = false
         var lastException: Exception? = null
-        for (attempt in 1..3) {
+        for (attempt in 1..4) {
             val startNs = System.nanoTime()
+            val isStreaming = payload.optBoolean("stream", false)
             try {
                 val req = Request.Builder()
                     .url("$cleanUrl/chat/completions")
                     .apply { if (config.apiKey.isNotBlank()) addHeader("Authorization", "Bearer ${config.apiKey.trim()}") }
                     .addHeader("Content-Type", "application/json")
-                    .addHeader("Accept", "text/event-stream")
+                    .addHeader("Accept", if (isStreaming) "text/event-stream" else "application/json")
                     .post(payload.toString().toRequestBody("application/json".toMediaType()))
                     .build()
 
                 http.newCall(req).execute().use { resp ->
                     if (!resp.isSuccessful) {
                         val errBody = resp.body?.string().orEmpty().take(240)
-                        if (resp.code == 400 && payload.has("thinking")) {
+                        if (resp.code == 400 && (payload.has("thinking") || errBody.contains("thinking", ignoreCase = true))) {
                             payload.remove("thinking")
-                            throw RetryableApiException("Retrying without thinking param")
+                            if (isStreaming && !retriedNonStream) {
+                                retriedNonStream = true
+                                payload.put("stream", false)
+                            }
+                            throw RetryableApiException("Retrying with stream=false and without thinking param")
                         }
                         if (resp.code in setOf(429, 500, 502, 503, 504) && attempt < 3) {
                             throw RetryableApiException("HTTP ${resp.code}: $errBody")
@@ -326,10 +349,19 @@ class UniversalModelClient {
                     val contentType = resp.header("Content-Type").orEmpty()
                     val bodyStream = resp.body?.byteStream() ?: throw IllegalStateException("Empty response")
 
-                    if (contentType.contains("application/json", ignoreCase = true)) {
-                        return@withContext parseNonStreamingJson(bodyStream.bufferedReader().readText(), startNs)
+                    val result = if (contentType.contains("application/json", ignoreCase = true) || !isStreaming) {
+                        parseNonStreamingJson(bodyStream.bufferedReader().readText(), startNs)
+                    } else {
+                        parseSseStream(bodyStream, startNs)
                     }
-                    return@withContext parseSseStream(bodyStream, startNs)
+
+                    if (isStreaming && !retriedNonStream && result.assistantText.isBlank() && result.toolCalls.isEmpty()) {
+                        retriedNonStream = true
+                        payload.put("stream", false)
+                        payload.remove("thinking")
+                        throw RetryableApiException("Empty SSE response; retrying with stream=false")
+                    }
+                    return@withContext result
                 }
             } catch (e: RetryableApiException) {
                 lastException = e
@@ -339,7 +371,7 @@ class UniversalModelClient {
                 if (attempt < 3) delay(attempt * 900L) else throw e
             }
         }
-        throw lastException ?: IllegalStateException("Request failed after 3 attempts")
+        throw lastException ?: IllegalStateException("Request failed after retries")
     }
 
     private class RetryableApiException(msg: String) : Exception(msg)
@@ -417,6 +449,7 @@ class UniversalModelClient {
                 )
             }
         }
-        return ModelStepResult(msg.optString("content", ""), calls, (System.nanoTime() - startNs) / 1_000_000L)
+        val content = if (msg.isNull("content")) "" else msg.optString("content", "")
+        return ModelStepResult(content.trim(), calls, (System.nanoTime() - startNs) / 1_000_000L)
     }
 }

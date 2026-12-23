@@ -62,6 +62,7 @@ class SkydiveAccessibilityService : AccessibilityService() {
 
     private val isPaused = AtomicBoolean(false)
     private val isAgentDispatching = AtomicBoolean(false)
+    private val taskStartMs = AtomicLong(0L)
     private val lastAgentGestureEndMs = AtomicLong(0L)
     private val lastScreenChangeMs = AtomicLong(SystemClock.uptimeMillis())
     private val liveSteerNote = AtomicReference("")
@@ -119,7 +120,10 @@ class SkydiveAccessibilityService : AccessibilityService() {
         if (activeJob?.isActive != true) return
         if (activeMode == AgentMode.GUIDE) return // In GUIDE mode the user is supposed to tap!
         if (isAgentDispatching.get()) return
-        if (SystemClock.uptimeMillis() - lastAgentGestureEndMs.get() < 260L) return
+        val now = SystemClock.uptimeMillis()
+        if (now - taskStartMs.get() < 1500L) return
+        if (now - lastAgentGestureEndMs.get() < 450L) return
+        if (rootInActiveWindow?.packageName?.toString() == packageName) return
         if (!ConfigStore.load(this).yieldOnUserTouch) return
 
         // Skydive User-Input Priority: pause cleanly & keep checkpoint so user can tap RESUME anytime
@@ -205,6 +209,7 @@ class SkydiveAccessibilityService : AccessibilityService() {
         activeJob?.cancel()
         firewall.resetSession()
         isPaused.set(false)
+        taskStartMs.set(SystemClock.uptimeMillis())
         liveSteerNote.set("")
         activeMode = cfg.agentMode
         overlay?.show(activeMode)

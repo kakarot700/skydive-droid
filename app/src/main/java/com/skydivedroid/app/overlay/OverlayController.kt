@@ -8,6 +8,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.RectF
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -79,22 +80,58 @@ class OverlayController(
             setPadding(16, 10, 16, 10)
         }
 
-        val topRow = LinearLayout(context).apply {
+        val headerRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            setPadding(0, 0, 0, 8)
+        }
+
+        val dragHandle = TextView(context).apply {
+            text = "≡"
+            setTextColor(Color.parseColor("#94A3B8"))
+            textSize = 14f
+            isSingleLine = true
+            setPadding(4, 2, 12, 2)
         }
 
         statusText = TextView(context).apply {
             text = "Skydive v6"
             setTextColor(Color.WHITE)
             textSize = 11.5f
-            setPadding(0, 0, 10, 0)
+            maxLines = 1
+            isSingleLine = true
+            ellipsize = TextUtils.TruncateAt.END
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+
+        headerRow.addView(dragHandle)
+        headerRow.addView(statusText)
+        pill.addView(headerRow)
+
+        val btnRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
         }
 
         modeBtn = TextView(context).apply {
             setTextColor(Color.WHITE)
-            setPadding(10, 6, 10, 6)
+            setPadding(18, 10, 18, 10)
             textSize = 10.5f
+            isSingleLine = true
+            isClickable = true
+            isFocusable = false
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
             setOnClickListener { setModeVisual(onCycleMode()) }
         }
         setModeVisual(initialMode)
@@ -103,9 +140,16 @@ class OverlayController(
             text = "PAUSE"
             setTextColor(Color.WHITE)
             setBackgroundColor(Color.parseColor("#B45309"))
-            setPadding(10, 6, 10, 6)
+            setPadding(18, 10, 18, 10)
             textSize = 10.5f
+            isSingleLine = true
+            isClickable = true
+            isFocusable = false
             visibility = View.GONE
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
             setOnClickListener { onPauseResumeClicked() }
         }
 
@@ -113,8 +157,15 @@ class OverlayController(
             text = "TYPE"
             setTextColor(Color.WHITE)
             setBackgroundColor(Color.parseColor("#334155"))
-            setPadding(10, 6, 10, 6)
+            setPadding(18, 10, 18, 10)
             textSize = 10.5f
+            isSingleLine = true
+            isClickable = true
+            isFocusable = false
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
             setOnClickListener { toggleInputBar() }
         }
 
@@ -122,8 +173,15 @@ class OverlayController(
             text = "MIC"
             setTextColor(Color.WHITE)
             setBackgroundColor(Color.parseColor("#2563EB"))
-            setPadding(12, 6, 12, 6)
+            setPadding(18, 10, 18, 10)
             textSize = 10.5f
+            isSingleLine = true
+            isClickable = true
+            isFocusable = false
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
             setOnClickListener { onVoiceClicked() }
         }
 
@@ -131,24 +189,30 @@ class OverlayController(
             text = "STOP"
             setTextColor(Color.WHITE)
             setBackgroundColor(Color.parseColor("#DC2626"))
-            setPadding(12, 6, 12, 6)
+            setPadding(18, 10, 18, 10)
             textSize = 10.5f
+            isSingleLine = true
+            isClickable = true
+            isFocusable = false
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
             setOnClickListener { onStopClicked() }
         }
 
-        fun gap() = View(context).apply { layoutParams = LinearLayout.LayoutParams(5, 1) }
+        fun gap() = View(context).apply { layoutParams = LinearLayout.LayoutParams(8, 1) }
 
-        topRow.addView(statusText)
-        topRow.addView(modeBtn)
-        topRow.addView(gap())
-        topRow.addView(pauseBtn)
-        topRow.addView(gap())
-        topRow.addView(typeBtn)
-        topRow.addView(gap())
-        topRow.addView(micBtn)
-        topRow.addView(gap())
-        topRow.addView(stopBtn)
-        pill.addView(topRow)
+        btnRow.addView(modeBtn)
+        btnRow.addView(gap())
+        btnRow.addView(pauseBtn)
+        btnRow.addView(gap())
+        btnRow.addView(typeBtn)
+        btnRow.addView(gap())
+        btnRow.addView(micBtn)
+        btnRow.addView(gap())
+        btnRow.addView(stopBtn)
+        pill.addView(btnRow)
 
         milestoneText = TextView(context).apply {
             setTextColor(Color.parseColor("#93C5FD"))
@@ -176,8 +240,10 @@ class OverlayController(
             text = "GO"
             setTextColor(Color.WHITE)
             setBackgroundColor(Color.parseColor("#1D4ED8"))
-            setPadding(16, 9, 16, 9)
+            setPadding(18, 10, 18, 10)
             textSize = 12f
+            isSingleLine = true
+            isClickable = true
             setOnClickListener {
                 val cmd = inputField?.text?.toString()?.trim().orEmpty()
                 inputField?.setText("")
@@ -206,8 +272,10 @@ class OverlayController(
             text = "ALLOW"
             setTextColor(Color.WHITE)
             setBackgroundColor(Color.parseColor("#0F766E"))
-            setPadding(12, 7, 12, 7)
+            setPadding(18, 10, 18, 10)
             textSize = 11f
+            isSingleLine = true
+            isClickable = true
             setOnClickListener {
                 confirmRow?.visibility = View.GONE
                 pendingConfirmCallback?.invoke(true)
@@ -218,8 +286,10 @@ class OverlayController(
             text = "CANCEL"
             setTextColor(Color.WHITE)
             setBackgroundColor(Color.parseColor("#475569"))
-            setPadding(12, 7, 12, 7)
+            setPadding(18, 10, 18, 10)
             textSize = 11f
+            isSingleLine = true
+            isClickable = true
             setOnClickListener {
                 confirmRow?.visibility = View.GONE
                 pendingConfirmCallback?.invoke(false)
@@ -247,16 +317,12 @@ class OverlayController(
 
         var initialY = 0
         var initialTouchY = 0f
-        pill.setOnTouchListener { _, event ->
+        headerRow.setOnTouchListener { _, event ->
             when (event.action) {
-                MotionEvent.ACTION_OUTSIDE -> {
-                    onOutsideUserTouch()
-                    false
-                }
                 MotionEvent.ACTION_DOWN -> {
                     initialY = params.y
                     initialTouchY = event.rawY
-                    false
+                    true
                 }
                 MotionEvent.ACTION_MOVE -> {
                     params.y = initialY + (event.rawY - initialTouchY).toInt()
@@ -265,6 +331,13 @@ class OverlayController(
                 }
                 else -> false
             }
+        }
+
+        pill.setOnTouchListener { _, event ->
+            if (event.action == MotionEvent.ACTION_OUTSIDE) {
+                onOutsideUserTouch()
+            }
+            false
         }
 
         pillView = pill

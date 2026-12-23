@@ -11,8 +11,8 @@ android {
         applicationId = "com.skydivedroid.app"
         minSdk = 29
         targetSdk = 34
-        versionCode = 6
-        versionName = "6.0.0-skydive-master"
+        versionCode = 7
+        versionName = "6.0.1-skydive-master"
     }
 
     buildTypes {
